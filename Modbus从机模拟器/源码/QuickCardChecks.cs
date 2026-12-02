@@ -17,6 +17,8 @@ internal static class QuickCardChecks
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Assembly assembly=Assembly.LoadFrom(Path.GetFullPath(args[0]));Type type=assembly.GetType("ModbusSimulator.MainForm")??assembly.GetType("ModbusMaster.MainForm");bool master=type.Namespace=="ModbusMaster";
             using(Form form=(Form)Activator.CreateInstance(type))
             {
+                foreach (object panel in (Array)Field(form, "Areas"))
+                    panel.GetType().GetMethod("ApplyDefinition").Invoke(panel, new object[] { 0, 10 });
                 form.Show();((ComboBox)Field(form,"displayMode")).SelectedIndex=4;Application.DoEvents();object views=Field(form,"Views"),view=Field(views,"Cards"),bank=type.GetProperty("Bank").GetValue(form,null);Array areas=(Array)Field(form,"Areas");
                 object card=Locate(view,2,0);Check(!((Control)Field(card,"detail")).Visible,"card details hidden from visible surface");
                 MethodInfo begin=card.GetType().GetMethod("BeginValueEdit");Check(begin!=null,"quick edit API available");

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Reflection;
 using System.Windows.Forms;
 using ModbusSimulator;
@@ -13,6 +13,7 @@ internal static class ScrollReuseChecks
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             using(MainForm form=new MainForm())
             {
+                for (int area = 0; area < 4; area++) form.Areas[area].ApplyDefinition(0, 10);
                 form.Show();Field<ComboBox>(form,"displayMode").SelectedIndex=4;Application.DoEvents();CardView view=form.Views.Cards;AddressCard first=view.Cards[0];
                 Check(first.Editor.Controls.Count==0,"unopened card does not build editor controls");
                 view.ScrollToIndex(39);view.ScrollToIndex(0);Check(Object.ReferenceEquals(first,view.Cards[0])&&!first.IsDisposed,"returning scroll reuses cached card instance");

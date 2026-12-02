@@ -23,7 +23,6 @@ namespace ModbusMaster
         private readonly TableLayoutPanel definition = new SmoothTable();
         private RegisterBank bank;
         private int format;
-        private bool running;
         private bool writeEnabled;
         public Func<int, ushort[], bool, bool> RequestWrite;
         public bool IsWritable { get { return Area == 0 || Area == 2; } }
@@ -42,6 +41,7 @@ namespace ModbusMaster
             if (RequestWrite == null || !RequestWrite(address, values, multiple)) throw new ArgumentException("写入未加入队列，请查看通信日志。");
         }
         public event Action DefinitionChanged;
+        public Action<int, int> ConfigureRange;
         public event Action DisplayFormatChanged;
         public Action<int> LocateRequested;
         public Func<bool> CommitOtherEdits;
@@ -279,7 +279,7 @@ namespace ModbusMaster
             return Grid.EndEdit();
         }
         public bool HasPendingDefinition { get { return StartInput.Value != bank.Start(Area) || CountInput.Value != bank.Count(Area); } }
-        public void SetRunning(bool active) { running = active; definition.Enabled = !active; }
+        public void SetRunning(bool active) { definition.Enabled = true; }
         public void Reload(RegisterBank replacement)
         {
             // 先回到第一行再重设行数，避免从高位地址缩小区间时逐行滚动造成长时间卡顿。
@@ -292,8 +292,9 @@ namespace ModbusMaster
         }
         public void ApplyDefinition(int start, int count)
         {
-            if (running) throw new InvalidOperationException("请先断开连接。"); if (!Commit() || (CommitOtherEdits != null && !CommitOtherEdits())) throw new ArgumentException("请完成或取消无效编辑。");
-            bank.Configure(Area, start, count); Presentation.Trim(start, count); Reload(bank); log(Names[Area] + " 已定义：" + start + " / " + count); if (DefinitionChanged != null) DefinitionChanged();
+            if (!Commit() || (CommitOtherEdits != null && !CommitOtherEdits())) throw new ArgumentException("请完成或取消无效编辑。");
+            if (ConfigureRange != null) ConfigureRange(start, count); else bank.Configure(Area, start, count);
+            Presentation.Trim(start, count); Reload(bank); log(Names[Area] + " 已定义：" + start + " / " + count); if (DefinitionChanged != null) DefinitionChanged();
         }
         public void FillValues(ushort value, bool increment)
         {

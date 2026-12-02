@@ -571,6 +571,9 @@ namespace ModbusSimulator
             Add(d, "ASCII为冒号+HEX+LRC+CRLF；可选7/8数据位，校验和停止位与设备一致。", "ASCII: colon + HEX + LRC + CRLF; 7/8 data bits. Match device parity and stop bits.", "ASCIIはコロン+HEX+LRC+CRLF。7/8データビット。機器のパリティと停止ビットに合わせる。", "ASCII: 콜론+HEX+LRC+CRLF, 데이터 7/8비트. 장치의 패리티와 정지 비트에 맞추세요.", "ASCII: двоеточие+HEX+LRC+CRLF; 7/8 бит. Паритет и стоп-биты как у устройства.");
             Add(d, "串口MBAP扩展无CRC，严格按Length收帧并核对Transaction ID。", "Serial MBAP has no CRC; frames by Length and verifies Transaction ID.", "シリアルMBAP拡張はCRCなし。Lengthで受信しTransaction IDを照合。", "직렬 MBAP 확장은 CRC 없음. Length로 프레임 수신, Transaction ID 확인.", "COM MBAP без CRC; кадры по Length, проверка Transaction ID.");
             Add(d, "RTU使用8数据位与CRC16；波特率、校验、停止位与设备一致。", "RTU uses 8 data bits and CRC16. Match device baud, parity and stop bits.", "RTUは8データビットとCRC16。ボーレート・パリティ・停止ビットを機器に合わせる。", "RTU는 데이터 8비트와 CRC16 사용. 장치 전송 속도, 패리티, 정지 비트에 맞추세요.", "RTU: 8 бит и CRC16. Скорость, паритет и стоп-биты как у устройства.");
+            Add(d, "上次寄存器配置已恢复。", "Previous register configuration restored.", "前回のレジスタ設定を復元しました。", "이전 레지스터 설정을 복원했습니다.", "Предыдущая конфигурация регистров восстановлена.");
+            Add(d, "清空所有寄存器", "Clear all registers", "全レジスタを削除", "모든 레지스터 삭제", "Удалить все регистры");
+            Add(d, "所有寄存器已清空。", "All registers cleared.", "全レジスタを削除しました。", "모든 레지스터를 삭제했습니다.", "Все регистры удалены.");
             return d;
         }
     }

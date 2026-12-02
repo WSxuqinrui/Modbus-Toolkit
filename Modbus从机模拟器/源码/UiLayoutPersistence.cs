@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 using System.Web.Script.Serialization;
@@ -92,8 +92,11 @@ namespace ModbusSimulator
         private readonly string uiLayoutPath;
         protected override void OnLoad(EventArgs e)
         {
-            base.OnLoad(e); UiLayoutState saved = UiLayoutState.Load(uiLayoutPath);
+            base.OnLoad(e);
+            FitToWorkArea(Screen.FromPoint(Cursor.Position).WorkingArea);
+            UiLayoutState saved = UiLayoutState.Load(uiLayoutPath);
             languageMode.SelectedIndex = saved == null ? 0 : saved.Language; themeMode.SelectedIndex = saved == null ? 0 : saved.Theme; ApplyUiAppearance();
+            RestoreRegisterWorkspace();
             if (saved == null) return;
             RestoreCommunicationPreferences(saved.Communication);
             int maximum = Math.Max(BodySplit.Panel1MinSize, BodySplit.ClientSize.Width - BodySplit.SplitterWidth - BodySplit.Panel2MinSize);
@@ -110,6 +113,7 @@ namespace ModbusSimulator
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             base.OnFormClosing(e); if (e.Cancel) return;
+            SaveRegisterWorkspace();
             UiLayoutState saved = new UiLayoutState {
                 SidebarCollapsed = BodySplit.Panel1Collapsed, SidebarWidth = BodySplit.SplitterDistance,
                 LogCollapsed = trafficWorkspace.LogCollapsed, RawCollapsed = trafficWorkspace.RawCollapsed,

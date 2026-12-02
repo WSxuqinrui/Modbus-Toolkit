@@ -34,6 +34,7 @@ internal static class VerifyZeroUiChecks
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             using(MainForm form=new MainForm())
             {
+                for (int area = 0; area < 4; area++) form.Areas[area].ApplyDefinition(0, 10);
                 form.Show();Application.DoEvents();ComboBox mode=Field<ComboBox>(form,"displayMode");Button restore=ButtonWith(form,"重新排列浮窗");
                 Check(restore!=null&&!restore.Visible,"float rearrange hidden initially");
                 form.Areas[0].ApplyDefinition(0,0);form.Areas[1].ApplyDefinition(0,0);form.Areas[3].ApplyDefinition(0,0);

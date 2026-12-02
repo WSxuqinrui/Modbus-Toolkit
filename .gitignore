@@ -8,5 +8,9 @@
 *.zip
 *.tmp
 **/layout.json
+**/layout.registers.json
+**/SHA256.txt
+**/SHA256-*.txt
+**/*-SHA256.txt
 **/主机配置.json
 **/从机配置.json

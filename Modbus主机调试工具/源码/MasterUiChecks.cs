@@ -28,7 +28,8 @@ internal static class MasterUiChecks
             using(MainForm form=new MainForm())
             {
                 server.StartTcp(IPAddress.Loopback,port);form.Show();Application.DoEvents();
-                Check(form.Session==null&&form.Bank.Count(2)==10&&!form.Areas[2].CanWrite,"starts disconnected with ten cached values per area");
+                Check(form.Session==null&&form.Bank.Count(2)==0&&!form.Areas[2].CanWrite,"starts disconnected with zero registers per area");
+                for (int area = 0; area < 4; area++) form.Areas[area].ApplyDefinition(0, 10);
                 for(int i=0;i<4;i++)Check(!form.Areas[i].HasFreshData,"initial area "+i+" is not live data");
                 ComboBox transport=Field<ComboBox>(form,"mode");int[] ids={1,3,2,0,4,5,6};
                 for(int i=0;i<ids.Length;i++){transport.SelectedIndex=i;Check(form.CaptureConfiguration().Connection.Mode==ids[i],"transport UI stable id "+ids[i]);}
@@ -56,6 +57,7 @@ internal static class MasterUiChecks
                 string saved=Path.Combine(args[0],"主机UI配置.json");form.CaptureConfiguration().Save(saved);form.Disconnect();
                 Check(form.Session==null&&!form.Areas[2].CanWrite&&!form.Areas[2].HasFreshData,"disconnect disables writes and marks old values");
                 form.ApplyConfiguration(MasterConfiguration.Load(saved));Check(form.Session==null&&form.Areas[2].Presentation.GetName(0)=="压力值","load restores metadata without auto connecting");
+                for (int area = 0; area < 4; area++) form.Areas[area].ApplyDefinition(0, 10);
                 for(int i=0;i<4;i++)Check(!form.Areas[i].HasFreshData,"loaded snapshot area "+i+" not claimed fresh");
                 foreach(int kind in new int[]{1,2,0,4}){display.SelectedIndex=kind;Application.DoEvents();Check(form.Views.CurrentMode==kind,"display mode works "+kind);}
                 form.Areas[0].ApplyDefinition(0,0);form.Areas[1].ApplyDefinition(0,0);display.SelectedIndex=3;Application.DoEvents();

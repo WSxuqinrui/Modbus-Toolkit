@@ -27,6 +27,7 @@ internal static class Verify21Checks
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             using (MainForm form = new MainForm())
             {
+                for (int area = 0; area < 4; area++) form.Areas[area].ApplyDefinition(0, 10);
                 form.Show(); Pump(80);
                 ComboBox transport = Field<ComboBox>(form, "mode"), bits = Field<ComboBox>(form, "dataBits");
                 Check(transport.Items.Count == 7, "ASCII and additional network modes appear alongside existing transports");

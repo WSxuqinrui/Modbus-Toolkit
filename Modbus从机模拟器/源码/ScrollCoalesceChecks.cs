@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Reflection;
 using System.Windows.Forms;
 using ModbusSimulator;
@@ -12,6 +12,7 @@ internal static class ScrollCoalesceChecks
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             using(MainForm form=new MainForm())
             {
+                for (int area = 0; area < 4; area++) form.Areas[area].ApplyDefinition(0, 10);
                 form.Show();Field<ComboBox>(form,"displayMode").SelectedIndex=4;Application.DoEvents();CardView view=form.Views.Cards;
                 VScrollBar scroll=Field<VScrollBar>(view,"scrollbar");AddressCard first=view.Cards[0];int moves=0;first.LocationChanged+=delegate{moves++;};
                 for(int i=1;i<=40;i++)scroll.Value=i;

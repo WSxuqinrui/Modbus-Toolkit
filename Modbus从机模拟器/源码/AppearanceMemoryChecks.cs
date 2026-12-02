@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
@@ -29,6 +29,8 @@ internal static class AppearanceMemoryChecks
                 string path = Path.Combine(directory, locale + "-" + dark + ".json");
                 using (Form form = (Form)Activator.CreateInstance(type, new object[] { path }))
                 {
+                    foreach (object panel in (Array)Field(form, "Areas"))
+                        Call(panel, "ApplyDefinition", 0, 10);
                     form.Show(); Pump(); ((Timer)Field(form, "timer")).Stop();
                     object[] areas = (object[])Field(form, "Areas"); object presentation = Field(areas[2], "Presentation");
                     Call(presentation, "SetLabel", 0, "连接设置", "kPa");

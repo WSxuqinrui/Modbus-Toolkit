@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
@@ -65,7 +65,7 @@ internal static class SystemSettingsChecks
                 SplitContainer split = (SplitContainer)Field(form, "BodySplit");
                 Check(Descendant(system, split.Panel1) && Descendant(language, system) && Descendant(theme, system), "appearance controls are in the left system section");
                 Control notice = (Control)Field(form, "notice");
-                Check(notice.Parent.Controls.Count == 1, "footer contains only the status summary");
+                Check(notice.Parent.Controls.Count == 2 && Named(notice.Parent, "clearRegisters") != null, "footer contains clear-register action and status summary");
                 TableLayoutPanel sidebar = header.Parent as TableLayoutPanel;
                 Check(sidebar != null && sidebar.GetRow(header) > sidebar.GetRow((Control)Field(form, "tip")), "system section follows area definition and hints");
                 Check(language.Items.Count == 5 && theme.Items.Count == 2, "language/theme index contracts are unchanged");

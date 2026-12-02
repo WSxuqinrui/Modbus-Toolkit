@@ -27,6 +27,7 @@ internal static class ScrollPaintChecks
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             using(MainForm form=new MainForm())
             {
+                for (int area = 0; area < 4; area++) form.Areas[area].ApplyDefinition(0, 10);
                 form.Show();form.WindowState=FormWindowState.Maximized;form.SidebarToggle.PerformClick();Application.DoEvents();Field<ComboBox>(form,"displayMode").SelectedIndex=4;Application.DoEvents();
                 CardView cards=form.Views.Cards;Panel viewport=Field<Panel>(cards,"viewport");VScrollBar scroll=Field<VScrollBar>(cards,"scrollbar");
                 Console.WriteLine("VIEWPORT "+viewport.Size+" CONTROLS="+cards.Cards.Count+" TOOLBAR="+HasToolbar(cards));

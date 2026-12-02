@@ -23,8 +23,8 @@ namespace ModbusSimulator
         private readonly TableLayoutPanel definition = new SmoothTable();
         private RegisterBank bank;
         private int format;
-        private bool running;
         public event Action DefinitionChanged;
+        public Action<int, int> ConfigureRange;
         public event Action DisplayFormatChanged;
         public Action<int> LocateRequested;
         public Func<bool> CommitOtherEdits;
@@ -257,7 +257,7 @@ namespace ModbusSimulator
             return Grid.EndEdit();
         }
         public bool HasPendingDefinition { get { return StartInput.Value != bank.Start(Area) || CountInput.Value != bank.Count(Area); } }
-        public void SetRunning(bool active) { running = active; definition.Enabled = !active; }
+        public void SetRunning(bool active) { definition.Enabled = true; }
         public void Reload(RegisterBank replacement)
         {
             // 先回到第一行再重设行数，避免从高位地址缩小区间时逐行滚动造成长时间卡顿。
@@ -270,8 +270,9 @@ namespace ModbusSimulator
         }
         public void ApplyDefinition(int start, int count)
         {
-            if (running) throw new InvalidOperationException("请先停止服务。"); if (!Commit() || (CommitOtherEdits != null && !CommitOtherEdits())) throw new ArgumentException("请完成或取消无效编辑。");
-            bank.Configure(Area, start, count); Presentation.Trim(start, count); Reload(bank); log(Names[Area] + " 已定义：" + start + " / " + count); if (DefinitionChanged != null) DefinitionChanged();
+            if (!Commit() || (CommitOtherEdits != null && !CommitOtherEdits())) throw new ArgumentException("请完成或取消无效编辑。");
+            if (ConfigureRange != null) ConfigureRange(start, count); else bank.Configure(Area, start, count);
+            Presentation.Trim(start, count); Reload(bank); log(Names[Area] + " 已定义：" + start + " / " + count); if (DefinitionChanged != null) DefinitionChanged();
         }
         public void FillValues(ushort value, bool increment)
         { if (!Commit() || (CommitOtherEdits != null && !CommitOtherEdits())) throw new ArgumentException("请先完成编辑。"); bank.Fill(Area, value, increment); Grid.Invalidate(); log(Names[Area] + " 批量填充 " + bank.Count(Area) + " 项"); }

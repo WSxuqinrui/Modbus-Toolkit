@@ -20,9 +20,10 @@ internal static class Verify22Checks
         using (MainForm form = new MainForm())
         {
             form.Show(); Application.DoEvents();
+            Test("each newly opened data area defaults to zero", delegate { for (int i = 0; i < 4; i++) if (form.Bank.Count(i) != 0) return false; return true; });
+            for (int area = 0; area < 4; area++) form.Areas[area].ApplyDefinition(0, 10);
             SimulatorConfiguration initial = form.CaptureConfiguration();
             ComboBox mode = Field<ComboBox>(form, "mode"), baud = Field<ComboBox>(form, "baud");
-            Test("each newly opened data area defaults to 10", delegate { for (int i = 0; i < 4; i++) if (form.Bank.Count(i) != 10) return false; return true; });
             int[] expectedIds = { 1, 3, 2, 0, 4, 5, 6 };
             for (int i = 0; i < expectedIds.Length; i++)
             {

@@ -19,15 +19,14 @@ namespace ModbusSimulator
         private readonly ToolTip projectLinkHint = new ToolTip();
         private void BuildMainUi(out Button save, out Button refreshCom, out Button clear, out Button export)
         {
-            Text = "Modbus 从机模拟器 2.9";
+            Text = "Modbus 从机模拟器 2.9.2";
             Font = new Font("Microsoft YaHei UI", 9); BackColor = Color.FromArgb(239, 244, 250); ForeColor = Color.FromArgb(37, 55, 78);
             AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
-            MinimumSize = new Size(980, 720);
-            Rectangle available = Screen.PrimaryScreen.WorkingArea;
-            ClientSize = new Size(Math.Min(1240, available.Width - 60), Math.Min(860, available.Height - 90)); StartPosition = FormStartPosition.CenterScreen;
+            MinimumSize = new Size(480, 320);
+            ClientSize = new Size(1240, 860); StartPosition = FormStartPosition.Manual;
             TableLayoutPanel root = new SmoothTable { Dock = DockStyle.Fill, Padding = new Padding(14, 6, 14, 7), ColumnCount = 1, RowCount = 2 };
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30)); Controls.Add(root);
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30)); AttachDisplayViewport(root);
             SplitContainer body = new SmoothSplit { Dock = DockStyle.Fill, Orientation = Orientation.Vertical, SplitterWidth = 6, Size = new Size(1180, 740), SplitterDistance = 310, Panel1MinSize = 280, Panel2MinSize = 540 };
             BodySplit = body;
             Panel scroll = new SmoothPanel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.White, Padding = new Padding(10) };
@@ -76,8 +75,8 @@ namespace ModbusSimulator
             scroll.Controls.Add(sidebar); body.Panel1.Controls.Add(scroll);
 
             TableLayoutPanel work = new SmoothTable { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
-            work.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); work.RowStyles.Add(new RowStyle(SizeType.Absolute, 40)); work.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            FlowLayoutPanel tools = new SmoothFlow { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(4, 4, 0, 0) };
+            work.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); work.RowStyles.Add(new RowStyle(SizeType.AutoSize)); work.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            FlowLayoutPanel tools = new SmoothFlow { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Padding = new Padding(4, 4, 0, 0) };
             SidebarToggle = Ui.Button("收起设置", 82, false); tools.Controls.Add(SidebarToggle);
             FlowLayoutPanel fileTools = new SmoothFlow { AutoSize = true, WrapContents = false, Margin = new Padding(0), Padding = new Padding(0) };
             Button saveButton = save;
@@ -99,9 +98,11 @@ namespace ModbusSimulator
             trafficWorkspace = workspace; LogToggle = workspace.LogToggle; RawSendToggle = workspace.RawToggle;
             work.Controls.Add(tools, 0, 0); work.Controls.Add(workspace, 0, 1); body.Panel2.Controls.Add(work); root.Controls.Add(body, 0, 0);
             notice.SetStatus("四区响应 · Enter 提交", "四区同时响应 · 按 Enter 提交 · HEX 加 0x · 设置区可滚动，日志分隔条可拖动");
-            notice.Dock = DockStyle.Fill; notice.ForeColor = Color.SlateGray; notice.TextAlign = ContentAlignment.MiddleLeft; TableLayoutPanel footer = new SmoothTable { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 1, Margin = new Padding(0) };
+            notice.Dock = DockStyle.Fill; notice.ForeColor = Color.SlateGray; notice.TextAlign = ContentAlignment.MiddleLeft; TableLayoutPanel footer = new SmoothTable { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0) };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180));
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); notice.Margin = new Padding(0, 0, 6, 0); footer.Controls.Add(notice, 0, 0);
+            footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); notice.Margin = new Padding(0, 0, 6, 0); clearRegisters.Dock = DockStyle.Fill; clearRegisters.Margin = new Padding(0, 0, 8, 0);
+            footer.Controls.Add(clearRegisters, 0, 0); footer.Controls.Add(notice, 1, 0);
             root.Controls.Add(footer, 0, 1);
             languageMode.SelectedIndexChanged += delegate { ApplyUiAppearance(); }; themeMode.SelectedIndexChanged += delegate { ApplyUiAppearance(); };
             selectedArea.SelectedIndexChanged += delegate { ShowSelectedSettings(); };

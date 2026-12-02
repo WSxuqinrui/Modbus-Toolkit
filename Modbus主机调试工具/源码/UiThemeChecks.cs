@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -36,6 +36,8 @@ internal static class UiThemeChecks
             setTheme.Invoke(null, new object[] { 0 });
             using (Form form = (Form)Activator.CreateInstance(main))
             {
+                foreach (object panel in (Array)Field(form, "Areas"))
+                    panel.GetType().GetMethod("ApplyDefinition").Invoke(panel, new object[] { 0, 10 });
                 form.Show(); Pump(); apply.Invoke(null, new object[] { form });
                 RichTextBox log = (RichTextBox)Field(form, "logs"); object sender = Field(form, "rawSender");
                 TextBox input = (TextBox)Field(sender, "InputBox"); input.Text = "01 03 00 00 00 02";

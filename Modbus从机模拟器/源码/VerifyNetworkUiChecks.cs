@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.IO;
 using System.Net;
@@ -21,6 +21,7 @@ internal static class VerifyNetworkUiChecks
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             using (MainForm form = new MainForm())
             {
+                for (int area = 0; area < 4; area++) form.Areas[area].ApplyDefinition(0, 10);
                 form.Show(); Application.DoEvents();
                 ComboBox mode = Field<ComboBox>(form, "mode"); NumericUpDown port = Field<NumericUpDown>(form, "port");
                 Field<TextBox>(form, "ip").Text = "127.0.0.1"; Button start = Field<Button>(form, "toggle");

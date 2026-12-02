@@ -28,6 +28,7 @@ internal static class NewUi27Checks
             using(Slave.MainForm slave=new Slave.MainForm())
             using(Host.MainForm master=new Host.MainForm())
             {
+                for (int area = 0; area < 4; area++) { slave.Areas[area].ApplyDefinition(0, 10); master.Areas[area].ApplyDefinition(0, 10); }
                 slave.Show();master.Show();int port=FreePort();Slave.SimulatorConfiguration scfg=slave.CaptureConfiguration();scfg.Ip="127.0.0.1";scfg.Port=port;slave.ApplyConfiguration(scfg);slave.Bank.Set(2,0,100);
                 Field<Button>(slave,"toggle").PerformClick();Wait(delegate{return Field<Slave.SimulatorServer>(slave,"server")!=null;},"slave UI starts selected loopback server");
                 Host.MasterConfiguration cfg=master.CaptureConfiguration();cfg.Connection.Host="127.0.0.1";cfg.Connection.Port=port;cfg.Display.Port=port;cfg.Connection.TimeoutMs=700;master.ApplyConfiguration(cfg);master.Connect();

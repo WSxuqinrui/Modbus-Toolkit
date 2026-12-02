@@ -6,8 +6,8 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
-[assembly: AssemblyTitle("Modbus主机调试工具 2.9")]
-[assembly: AssemblyVersion("2.9.0.0")]
+[assembly: AssemblyTitle("Modbus主机调试工具 2.9.2")]
+[assembly: AssemblyVersion("2.9.2.0")]
 namespace ModbusMaster
 {
     internal static class Program
@@ -44,6 +44,7 @@ namespace ModbusMaster
         public MainForm(string layoutStatePath)
         {
             uiLayoutPath = layoutStatePath;
+            SuspendLayout();
             Button save, refresh, clear, export; BuildMainUi(out save, out refresh, out clear, out export); DoubleBuffered = true;
             softwareIcon = AppAssets.LoadIcon(); Icon = softwareIcon;
             rawSender.IsSendBusy = delegate { return session == null || session.HasPendingWork; };
@@ -56,7 +57,10 @@ namespace ModbusMaster
             for (int i = 0; i < Areas.Length; i++)
             {
                 int area = i; Areas[i].RequestWrite = delegate(int address, ushort[] words, bool multiple) { return QueueWrite(area, address, words, multiple); };
-                Areas[i].DefinitionChanged += delegate { MarkCached("未读取（定义已改变）"); };
+                Areas[i].DefinitionChanged += delegate {
+                    if (session == null) MarkCached("未读取（定义已改变）");
+                    else Areas[area].SetQuality(session.GetAreaStatus(area), session.AreaHasFreshData(area));
+                };
             }
             mode.SelectedIndexChanged += delegate { UpdateMode(); }; refresh.Click += delegate { RefreshPorts(); }; com.DropDown += delegate { RefreshPorts(); };
             toggle.Click += delegate
@@ -76,9 +80,16 @@ namespace ModbusMaster
             timer.Interval = 150; timer.Tick += delegate { TickUi(); }; timer.Start();
             UpdateMode(); MarkCached("未读取（本地缓存）"); UpdateControls();
             AddLog("就绪：配置数据为缓存；连接后读取。支持七种通信模式、自动轮询及05/06/0F/10写入；写入确认后读回刷新。");
+            InitializeRegisterWorkspace();
+            for (int index = 0; index < Areas.Length; index++)
+            {
+                int area = index;
+                Areas[index].ConfigureRange = delegate(int start, int count) { ConfigureRegisterArea(area, start, count); };
+            }
+            ResumeLayout(true);
         }
         private static RegisterBank InitialBank()
-        { RegisterBank result = new RegisterBank(); for (int area = 0; area < 4; area++) result.Configure(area, 0, 10); return result; }
+        { RegisterBank result = new RegisterBank(); for (int area = 0; area < 4; area++) result.Configure(area, 0, 0); return result; }
         private static void ConfigureCombo(ComboBox box, string[] values)
         { box.Dock = DockStyle.Fill; box.DropDownStyle = ComboBoxStyle.DropDownList; box.Items.AddRange(values); if (values.Length > 0) box.SelectedIndex = 0; }
         private int TransportMode { get { return TransportCatalog.IdAt(mode.SelectedIndex); } }
@@ -139,6 +150,7 @@ namespace ModbusMaster
         {
             rawSender.StopCycle(null);
             if (session != null) { session.Dispose(); session = null; AddLog("已断开，显示值为上次缓存。"); }
+            SaveRegisterWorkspace();
             lastConnected = false; if (!IsDisposed && Views != null) { MarkCached("已断开 · 上次值"); UpdateControls(); }
         }
         public void ReadOnce()

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.IO;
 using System.Reflection;
@@ -31,6 +31,8 @@ internal static class MetadataGridChecks
             Type type = assembly.GetType("ModbusSimulator.MainForm") ?? assembly.GetType("ModbusMaster.MainForm");
             using (Form form = (Form)Activator.CreateInstance(type))
             {
+                foreach (object panel in (Array)Field(form, "Areas"))
+                    panel.GetType().GetMethod("ApplyDefinition").Invoke(panel, new object[] { 0, 10 });
                 // 不显示主窗体，避免影响正在进行的桌面验收。
                 Array areas = (Array)Field(form, "Areas"); object views = Field(form, "Views");
                 DataGridView list = (DataGridView)Field(views, "ListGrid"); object bank = form.GetType().GetProperty("Bank").GetValue(form, null);

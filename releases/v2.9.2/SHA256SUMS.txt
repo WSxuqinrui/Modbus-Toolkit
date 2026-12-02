@@ -1,0 +1,5 @@
+3e93c045279dd316af21f3ba4dbf4ffcf4413733f43090adb34e49fb8a106eb9  ModbusMaster-2.9.2.exe
+17fdebd9a52637bca1e4aff97496b3655da7343d88d3a6b37e49fcd9400e558e  ModbusSlave-2.9.2.exe
+8d21e328c7bc3756e82709bee2a4fef0f52605c69a7a4e159e7eaa120a8beae7  ModbusMaster-2.9.2.zip
+971ac5495fc1955ac294c03cd670f3ba81c8fec8c9b2da8aba9b3293a164e203  ModbusSlave-2.9.2.zip
+b76c6acc4d67b61a591dba58f7264b57e2fa46ce3350da6ac0c8a838ed41e6e8  CHANGELOG.md

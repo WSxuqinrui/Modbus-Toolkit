@@ -42,7 +42,7 @@ internal static class CompactUi28Checks
                 form.Show(); Pump();
                 RichTextBox log = Field(form, "logs") as RichTextBox;
                 Check(log != null && log.WordWrap && log.ReadOnly, "long traffic records use native automatic wrapping");
-                Check(assembly.GetName().Version == new Version(2, 9, 0, 0) && form.Text.Contains("2.9"), "assembly and title share version 2.8");
+                Check(assembly.GetName().Version == new Version(2, 9, 2, 0) && form.Text.Contains("2.9"), "assembly and title share version 2.9.2");
                 Control view = (Control)Field(form, "Views");
                 Check(view.PointToScreen(Point.Empty).Y - form.PointToScreen(Point.Empty).Y < 65, "large brand/title row removed");
                 Button logToggle = Field(form, "LogToggle") as Button, rawToggle = Field(form, "RawSendToggle") as Button;
@@ -73,7 +73,7 @@ internal static class CompactUi28Checks
                 logToggle.PerformClick(); Pump();
                 Check(sender.Visible && log.Visible && log.Text.Contains(rx), "expanding restores both contents");
                 for (int i = 0; i < 8; i++) { rawToggle.PerformClick(); logToggle.PerformClick(); Pump(); }
-                form.Size = form.MinimumSize; Pump();
+                form.ClientSize = form.Controls[0].Controls[0].MinimumSize; Pump();
                 Check(sender.Visible && log.Visible && input.Height >= 40 && log.Height >= 45 && sender.Bottom <= sender.Parent.ClientSize.Height, "minimum window keeps logs and sender usable after repeated toggles");
                 form.Scale(new SizeF(1.25f, 1.25f)); Pump(); rawToggle.PerformClick(); logToggle.PerformClick(); Pump(); rawToggle.PerformClick(); logToggle.PerformClick(); Pump();
                 Check(sender.Visible && log.Visible && logToggle.Visible && rawToggle.Visible, "scaled collapse controls restore both sections");

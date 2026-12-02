@@ -75,6 +75,7 @@ internal static class LayoutMemory281Checks
                 Label status = (Label)Field(form, "notice"); object[] areas = (object[])Field(form, "Areas");
                 if (type.Namespace == "ModbusMaster")
                 {
+                    Call(areas[2], "ApplyDefinition", 0, 10);
                     Call(areas[2], "SetQuality", new string('长', 240), false); Call(form, "TickUi");
                     Check(status.Text.Length < 75 && ((string)Property(status, "Details")).Contains(new string('长', 240)), "status footer is concise while tooltip retains full area details");
                 }

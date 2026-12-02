@@ -43,6 +43,7 @@ internal static class VerifyV2
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             using (MainForm form = new MainForm())
             {
+                for (int area = 0; area < 4; area++) form.Areas[area].ApplyDefinition(0, 10);
                 form.Show(); Check(form.Views.CurrentMode == 0, "default display is combined list");
                 Field<ComboBox>(form, "displayMode").SelectedIndex = 1;
                 Check(form.Views.CurrentMode == 1, "switch to tiled data views"); Pump(100);
@@ -81,7 +82,7 @@ internal static class VerifyV2
                 NumericUpDown uiPort = Field<NumericUpDown>(form, "port"); uiPort.Value = 25000 + System.Diagnostics.Process.GetCurrentProcess().Id % 10000;
                 Field<TextBox>(form, "ip").Text = "127.0.0.1";
                 Button toggle = Field<Button>(form, "toggle"); toggle.PerformClick();
-                Check(toggle.Text == "停止从机" && !form.Areas[2].StartInput.Enabled, "running locks range definitions");
+                Check(toggle.Text == "停止从机" && form.Areas[2].StartInput.Enabled, "running permits range definitions");
                 try { form.ApplyConfiguration(form.CaptureConfiguration()); throw new Exception("load during run accepted"); } catch (InvalidOperationException) { }
                 using (TcpClient client = new TcpClient())
                 {

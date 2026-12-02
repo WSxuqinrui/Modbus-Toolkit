@@ -9,8 +9,8 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Modbus从机模拟器 2.9")]
-[assembly: AssemblyVersion("2.9.0.0")]
+[assembly: AssemblyTitle("Modbus从机模拟器 2.9.2")]
+[assembly: AssemblyVersion("2.9.2.0")]
 namespace ModbusSimulator
 {
     internal static class Program
@@ -52,6 +52,7 @@ namespace ModbusSimulator
         public MainForm(string layoutStatePath)
         {
             uiLayoutPath = layoutStatePath;
+            SuspendLayout();
             Button save, refreshCom, clear, export;
             BuildMainUi(out save, out refreshCom, out clear, out export);
             DoubleBuffered = true;
@@ -81,7 +82,14 @@ namespace ModbusSimulator
                 if (server != null && LocalizedMessageBox.Show(this, "从机正在运行，退出会断开连接。是否退出？", "退出", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { e.Cancel = true; return; }
                 timer.Stop(); CancelQueuedRawSends(); if (server != null) { server.Dispose(); server = null; }
             };
-            UpdateMode(); AddLog("就绪：支持ASCII、卡片解析及五种视图；每区默认10项。日志可Ctrl+C复制。");
+            UpdateMode(); AddLog("就绪：支持ASCII、卡片解析及五种视图；每区默认0项。日志可Ctrl+C复制。");
+            InitializeRegisterWorkspace();
+            for (int index = 0; index < Areas.Length; index++)
+            {
+                int area = index;
+                Areas[index].ConfigureRange = delegate(int start, int count) { ConfigureRegisterArea(area, start, count); };
+            }
+            ResumeLayout(true);
         }
         // 单worker按用户提交顺序发送；同目标锁只保证不交错，本队列进一步保证FIFO。
         private void RunRawSendQueue()
@@ -139,7 +147,7 @@ namespace ModbusSimulator
         private static RegisterBank CreateInitialBank()
         {
             RegisterBank result = new RegisterBank();
-            for (int area = 0; area < 4; area++) result.Configure(area, 0, 10);
+            for (int area = 0; area < 4; area++) result.Configure(area, 0, 0);
             return result;
         }
         private int TransportMode { get { return TransportCatalog.IdAt(mode.SelectedIndex); } }
@@ -182,7 +190,7 @@ namespace ModbusSimulator
         private void Toggle(object sender, EventArgs e)
         {
             rawSender.StopCycle(null);
-            if (server != null) { CancelQueuedRawSends(); server.Dispose(); server = null; SetRunning(false); AddLog("服务已停止，数据保留。"); return; }
+            if (server != null) { CancelQueuedRawSends(); server.Dispose(); server = null; SetRunning(false); SaveRegisterWorkspace(); AddLog("服务已停止，数据保留。"); return; }
             if (!CommitAll()) return;
             try
             {

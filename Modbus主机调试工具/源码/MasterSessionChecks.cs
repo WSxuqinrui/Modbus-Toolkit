@@ -28,6 +28,7 @@ namespace ModbusMaster
             check("写分块和单/多写功能码", WriteChunks);
             check("队列深拷贝、有界且拒绝无效写入", QueueValidation);
             check("断线停止轮询、Dispose中断与取消", DisconnectAndCancel);
+            check("在线改范围及清空隔离旧读响应和排队写入", LiveDefinitionChanges);
             check("配置保存完整且校验失败不破坏旧文件", ConfigurationRoundtrip);
             return passed;
         }
@@ -60,6 +61,56 @@ namespace ModbusMaster
         }
         private static void Connected(MasterSession session)
         { session.Start(); Wait(delegate { return session.IsConnected && !session.IsBusy; }, "后台连接完成"); }
+
+        private static void LiveDefinitionChanges()
+        {
+            RegisterBank remote = Bank(0, 0, 4, 0), cache = Bank(0, 0, 1, 0);
+            remote.Set(2, 10, 100);
+            using (ManualResetEvent firstEntered = new ManualResetEvent(false))
+            using (ManualResetEvent firstRelease = new ManualResetEvent(false))
+            using (ManualResetEvent secondEntered = new ManualResetEvent(false))
+            using (ManualResetEvent secondRelease = new ManualResetEvent(false))
+            {
+                int reads = 0;
+                FakeConnection channel = new FakeConnection(remote);
+                channel.Handler = delegate(byte[] request)
+                {
+                    byte[] response = remote.Process(request);
+                    if (request[0] == 3)
+                    {
+                        int number = Interlocked.Increment(ref reads);
+                        if (number == 1) { firstEntered.Set(); firstRelease.WaitOne(); }
+                        if (number == 2) { secondEntered.Set(); secondRelease.WaitOne(); }
+                    }
+                    return response;
+                };
+                using (MasterSession session = new MasterSession(cache, Options(), null, channel))
+                {
+                    try
+                    {
+                        Connected(session); session.ReadOnce();
+                        Wait(delegate { return firstEntered.WaitOne(0); }, "旧范围读取已发出");
+                        session.EnqueueWrite(2, 10, new ushort[] { 999 }, false);
+                        Stopwatch watch = Stopwatch.StartNew(); session.ConfigureArea(2, 10, 4);
+                        Assert(watch.ElapsedMilliseconds < 500 && cache.Count(2) == 4, "改范围不等待阻塞IO");
+                        cache.Set(2, 10, 777); remote.Set(2, 10, 200); firstRelease.Set();
+                        Wait(delegate { return secondEntered.WaitOne(0); }, "新增范围自动安排读取");
+                        Assert(cache.Get(2, 10) == 777, "旧响应不能覆盖新范围缓存");
+                        Assert(remote.Get(2, 10) == 200, "旧定义下排队写入应取消");
+                        session.ConfigureArea(2, 0, 0); secondRelease.Set();
+                        Wait(delegate { return !session.HasPendingWork; }, "清空后的旧事务结束");
+                        Assert(cache.Count(2) == 0 && !session.AreaHasFreshData(2), "清空后旧响应不能恢复数据和新鲜度");
+                        Assert(session.IsConnected && session.Errors == 0, "调整定义保持连接且不产生伪通信错误");
+                        foreach (byte[] request in channel.Requests()) Assert(request[0] != 6, "已取消的写入不得发出");
+                        session.ConfigureArea(2, 10, 4);
+                        session.EnqueueWrite(2, 13, new ushort[] { 555 }, false);
+                        Wait(delegate { return cache.Get(2, 13) == 555; }, "在线新增地址可正常写入并回读");
+                        Assert(remote.Get(2, 13) == 555, "新增范围内的写入到达设备");
+                    }
+                    finally { firstRelease.Set(); secondRelease.Set(); }
+                }
+            }
+        }
 
         private static void BackgroundConnect()
         {

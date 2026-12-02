@@ -23,6 +23,7 @@ internal static class Verify23Checks
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             using(MainForm form=new MainForm())
             {
+                for (int area = 0; area < 4; area++) form.Areas[area].ApplyDefinition(0, 10);
                 form.Show(); Application.DoEvents(); ComboBox display=Field<ComboBox>(form,"displayMode"); display.SelectedIndex=4; Application.DoEvents();
                 CardView view=form.Views.Cards;
                 Check(view.Cards[0].AreaId==2&&view.Cards[9].AreaId==2&&view.Cards[10].AreaId==3,"default grouped order exhausts holding before input");

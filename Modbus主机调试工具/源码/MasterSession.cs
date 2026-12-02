@@ -18,6 +18,7 @@ namespace ModbusMaster
         private readonly Action<string> log;
         private readonly Queue<WorkItem> queue = new Queue<WorkItem>();
         private readonly int[] starts = new int[4], counts = new int[4];
+        private readonly long[] definitionVersions = new long[4];
         private readonly DateTime?[] lastSuccess = new DateTime?[4];
         private readonly DateTime?[] lastPartialSuccess = new DateTime?[4];
         private readonly int[] partialAddresses = new int[4], partialCounts = new int[4];
@@ -37,9 +38,12 @@ namespace ModbusMaster
             public int Area, Address;
             public ushort[] Values;
             public bool Multiple;
+            public long DefinitionVersion;
             public byte[] RawBytes;
             public int ReceiveWindowMs;
         }
+
+        private sealed class DefinitionChangedException : OperationCanceledException { }
 
         public MasterSession(RegisterBank cache, MasterConnectionOptions options, Action<string> log)
             : this(cache, options, log, CreateConnection(options, log)) { }
@@ -53,7 +57,7 @@ namespace ModbusMaster
             options.Validate();
             this.cache = cache; this.connection = connection; this.log = log;
             unit = Convert.ToByte(options.Unit);
-            // 连接期间数据区定义固定；UI可以继续调整解析及显示信息。
+            // 后续范围变化由 ConfigureArea 与事务提交共用 gate 同步。
             for (int area = 0; area < 4; area++) { starts[area] = cache.Start(area); counts[area] = cache.Count(area); }
         }
 
@@ -77,6 +81,31 @@ namespace ModbusMaster
 
         private static void CheckArea(int area)
         { if (area < 0 || area > 3) throw new ArgumentOutOfRangeException("area"); }
+
+        /// <summary>在线调整范围。旧事务可结束，但其结果及排队写入不能进入新定义。</summary>
+        public void ConfigureArea(int area, int start, int count)
+        {
+            CheckArea(area);
+            lock (gate)
+            {
+                ThrowIfDisposed();
+                cache.Configure(area, start, count);
+                starts[area] = start; counts[area] = count; definitionVersions[area]++;
+                fresh[area] = failed[area] = false; areaErrors[area] = null;
+                lastSuccess[area] = lastPartialSuccess[area] = null;
+                // 在线新增后安排一次读取，轮询开关及原始发送模式沿用当前状态。
+                if (count == 0 || !running || !connection.IsConnected || rawPending || queue.Count >= QueueLimit) return;
+                foreach (WorkItem pending in queue) if (pending.IsRead) return;
+                Enqueue(new WorkItem { IsRead = true });
+            }
+        }
+
+        private void CheckDefinition(int area, long version)
+        {
+            lock (gate)
+                if (disposed || definitionVersions[area] != version)
+                    throw new DefinitionChangedException();
+        }
 
         public bool AreaHasFreshData(int area)
         { CheckArea(area); lock (gate) return fresh[area]; }
@@ -148,15 +177,15 @@ namespace ModbusMaster
             if (area != 0 && area != 2) throw new ArgumentException("只允许写入线圈或保持寄存器。", "area");
             if (values == null || values.Length == 0) throw new ArgumentException("写入数据不能为空。", "values");
             if (!multiple && values.Length != 1) throw new ArgumentException("单写只能包含一个值。", "values");
-            if (address < starts[area] || address - starts[area] >= counts[area] || values.Length > counts[area] - (address - starts[area]))
-                throw new ArgumentOutOfRangeException("address", "写入地址超出当前定义的数据区。");
             ushort[] copy = (ushort[])values.Clone();
             if (area == 0) foreach (ushort value in copy) if (value > 1) throw new ArgumentException("线圈值只能是0或1。", "values");
             lock (gate)
             {
                 EnsureConnected();
                 EnsureTypedMode();
-                Enqueue(new WorkItem { Area = area, Address = address, Values = copy, Multiple = multiple });
+                if (address < starts[area] || address - starts[area] >= counts[area] || values.Length > counts[area] - (address - starts[area]))
+                    throw new ArgumentOutOfRangeException("address", "写入地址超出当前定义的数据区。");
+                Enqueue(new WorkItem { Area = area, Address = address, Values = copy, Multiple = multiple, DefinitionVersion = definitionVersions[area] });
             }
         }
 
@@ -239,11 +268,19 @@ namespace ModbusMaster
                         else if (item.IsRead) ReadAll();
                         else WriteAndReadback(item);
                     }
+                    catch (DefinitionChangedException) { }
                     catch (Exception ex)
                     {
                         if (!IsDisposed)
                         {
-                            if (!item.IsRead && item.RawBytes == null) MarkFailed(item.Area, ex.Message);
+                            if (!item.IsRead && item.RawBytes == null)
+                            {
+                                lock (gate)
+                                {
+                                    if (definitionVersions[item.Area] != item.DefinitionVersion) continue;
+                                    MarkFailed(item.Area, ex.Message);
+                                }
+                            }
                             lock (gate) stateText = connection.IsConnected ? (rawPending ? RawStateText + "；操作失败：" + ex.Message : "操作失败：" + ex.Message) : "通信已断开，轮询停止：" + ex.Message;
                             SafeLog("操作失败：" + ex.Message);
                         }
@@ -291,16 +328,23 @@ namespace ModbusMaster
         {
             for (int area = 0; area < 4; area++)
             {
-                if (counts[area] == 0 || IsDisposed) continue;
+                int start, count; long version;
+                lock (gate) { start = starts[area]; count = counts[area]; version = definitionVersions[area]; }
+                if (count == 0 || IsDisposed) continue;
                 try
                 {
-                    ReadRange(area, starts[area], counts[area]);
-                    MarkSuccess(area);
+                    ReadRange(area, start, count, version);
+                    lock (gate) { CheckDefinition(area, version); MarkSuccess(area); }
                 }
+                catch (DefinitionChangedException) { }
                 catch (Exception ex)
                 {
                     if (IsDisposed) return;
-                    MarkFailed(area, ex.Message);
+                    lock (gate)
+                    {
+                        if (definitionVersions[area] != version) continue;
+                        MarkFailed(area, ex.Message);
+                    }
                     lock (gate) stateText = connection.IsConnected ? "读取失败，显示上次值：" + ex.Message : "通信已断开，轮询停止：" + ex.Message;
                     SafeLog("数据区" + area + "读取失败：" + ex.Message);
                     if (!connection.IsConnected) return;
@@ -308,7 +352,7 @@ namespace ModbusMaster
             }
         }
 
-        private void ReadRange(int area, int address, int count)
+        private void ReadRange(int area, int address, int count, long version)
         {
             int limit = area < 2 ? 2000 : 125;
             // 整个逻辑读取区间先暂存；跨125字帧边界的32/64位值不会出现一半新、一半旧。
@@ -316,7 +360,7 @@ namespace ModbusMaster
             ushort[] staged = new ushort[count];
             for (int offset = 0; offset < count; )
             {
-                if (IsDisposed) throw new OperationCanceledException("会话已取消。");
+                CheckDefinition(area, version);
                 int length = Math.Min(limit, count - offset);
                 byte[] request = MasterProtocol.ReadRequest(area, address + offset, length);
                 ushort[] values = ReadTransaction(request);
@@ -326,7 +370,7 @@ namespace ModbusMaster
             // WriteWords在RegisterBank同一锁内一次提交全部字；取消后的响应不得刷新UI缓存。
             lock (gate)
             {
-                if (disposed) throw new OperationCanceledException("会话已取消。");
+                CheckDefinition(area, version);
                 cache.WriteWords(area, address, staged);
             }
         }
@@ -336,7 +380,7 @@ namespace ModbusMaster
             int limit = item.Area == 0 ? 1968 : 123;
             for (int offset = 0; offset < item.Values.Length; )
             {
-                if (IsDisposed) return;
+                CheckDefinition(item.Area, item.DefinitionVersion);
                 int length = Math.Min(limit, item.Values.Length - offset);
                 ushort[] block = new ushort[length]; Array.Copy(item.Values, offset, block, 0, length);
                 byte[] request = item.Multiple
@@ -344,10 +388,10 @@ namespace ModbusMaster
                     : MasterProtocol.WriteSingle(item.Area, item.Address + offset, block[0]);
                 WriteTransaction(request);
                 // 每块写ACK校验成功后立即回读同一区间，回读失败绝不提交写入请求值。
-                ReadRange(item.Area, item.Address + offset, length);
+                ReadRange(item.Area, item.Address + offset, length, item.DefinitionVersion);
                 // 局部回读只证明本块有效，不能把其它地址的配置快照或失败旧值升级为整区新值。
                 // 即使本次写覆盖全区，也保守等待下一次完整读取后才设置整区fresh。
-                MarkPartialSuccess(item.Area, item.Address + offset, length);
+                lock (gate) { CheckDefinition(item.Area, item.DefinitionVersion); MarkPartialSuccess(item.Area, item.Address + offset, length); }
                 offset += length;
             }
         }

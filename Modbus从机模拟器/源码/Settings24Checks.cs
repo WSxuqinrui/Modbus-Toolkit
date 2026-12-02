@@ -73,7 +73,7 @@ internal static class Settings24Checks
                 "zero quantity still disables area " + area + "/" + width);
             panel.ApplyDefinition(100, 2); panel.FillValues(area < 2 ? (ushort)1 : (ushort)123, false);
             Check(bank.Get(area, 100) == (area < 2 ? 1 : 123), "range and fill still update shared bank " + area + "/" + width);
-            panel.SetRunning(true); Check(!panel.StartInput.Enabled && !panel.CountInput.Enabled && !apply.Enabled, "active service locks range definition " + area);
+            panel.SetRunning(true); Check(panel.StartInput.Enabled && panel.CountInput.Enabled && apply.Enabled, "active service allows range definition " + area);
             panel.SetRunning(false); Check(panel.StartInput.Enabled && panel.CountInput.Enabled && apply.Enabled, "stopping service restores range editing " + area);
             if (!String.IsNullOrEmpty(output) && area == 2 && width == 240)
                 using (Bitmap bitmap = new Bitmap(host.ClientSize.Width, host.ClientSize.Height))
